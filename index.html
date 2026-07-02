@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Вартовий Кристалів — полювання на прості числа</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <header id="hud" class="hidden">
+    <div class="hud-left">
+      <div id="hud-shields" aria-label="Щити"></div>
+      <div id="hud-sector">Сектор 1 · до 20</div>
+    </div>
+    <div class="hud-center">
+      <div id="hud-score">0</div>
+      <div id="hud-combo" class="hidden">СЕРІЯ ×2</div>
+    </div>
+    <div class="hud-right">
+      <button id="btn-pause" class="icon-btn" aria-label="Пауза">II</button>
+    </div>
+    <div id="hud-progress"><div id="hud-progress-fill"></div></div>
+  </header>
+
+  <!-- Кнопки відповідей -->
+  <div id="controls" class="hidden">
+    <button id="btn-smash" class="answer-btn smash">
+      <span class="btn-icon">💥</span>
+      <span class="btn-label">РОЗБИТИ</span>
+      <span class="btn-sub">складене число <kbd>←</kbd></span>
+    </button>
+    <button id="btn-catch" class="answer-btn catch">
+      <span class="btn-icon">💎</span>
+      <span class="btn-label">ЗЛОВИТИ</span>
+      <span class="btn-sub">просте число <kbd>→</kbd></span>
+    </button>
+  </div>
+
+  <!-- Головне меню -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-crystal" aria-hidden="true"></div>
+    <h1 class="game-title">ВАРТОВИЙ<br>КРИСТАЛІВ</h1>
+    <p class="game-subtitle">полювання на прості числа</p>
+    <div class="menu-buttons">
+      <button id="btn-play" class="menu-btn primary">ГРАТИ</button>
+      <button id="btn-collection" class="menu-btn">💎 Колекція</button>
+      <button id="btn-settings" class="menu-btn">⚙ Налаштування</button>
+    </div>
+    <p id="menu-best" class="menu-best hidden">Рекорд: <b>0</b></p>
+    <p class="menu-hint">Складене — розбий! Просте — злови!</p>
+  </section>
+
+  <!-- Колекція -->
+  <section id="screen-collection" class="screen">
+    <h2 class="screen-title">Колекція кристалів</h2>
+    <p id="collection-progress" class="collection-progress">0 / 25</p>
+    <div id="collection-grid" class="collection-grid"></div>
+    <p class="collection-note">Кристали — це прості числа: вони діляться лише на 1 і на себе.<br>
+    А число <b>1</b> — особливе: воно не просте й не складене.</p>
+    <button class="menu-btn btn-back">← Назад</button>
+  </section>
+
+  <!-- Налаштування -->
+  <section id="screen-settings" class="screen">
+    <h2 class="screen-title">Налаштування</h2>
+    <div class="settings-block">
+      <label class="settings-label">Числа до:</label>
+      <div id="max-presets" class="preset-row">
+        <button class="preset-btn" data-max="20">20</button>
+        <button class="preset-btn" data-max="50">50</button>
+        <button class="preset-btn" data-max="100">100</button>
+        <button class="preset-btn" data-max="200">200</button>
+        <button class="preset-btn" data-max="500">500</button>
+      </div>
+      <div class="custom-max">
+        <label for="input-max">або своє (10–1000):</label>
+        <input type="number" id="input-max" min="10" max="1000" step="1">
+      </div>
+    </div>
+    <div class="settings-block">
+      <label class="settings-label">Швидкість:</label>
+      <div id="speed-row" class="preset-row">
+        <button class="preset-btn" data-speed="slow">Повільно</button>
+        <button class="preset-btn" data-speed="normal">Нормально</button>
+        <button class="preset-btn" data-speed="fast">Швидко</button>
+      </div>
+    </div>
+    <div class="settings-block">
+      <button id="btn-sound" class="preset-btn wide">🔊 Звук: увімкнено</button>
+    </div>
+    <div class="settings-block">
+      <button id="btn-reset" class="preset-btn wide danger">Скинути весь прогрес</button>
+    </div>
+    <button class="menu-btn btn-back">← Назад</button>
+  </section>
+
+  <!-- Сектор пройдено -->
+  <section id="screen-sector-clear" class="screen">
+    <h2 class="screen-title glow-gold">СЕКТОР ПРОЙДЕНО!</h2>
+    <div id="sector-stats" class="sector-stats"></div>
+    <button id="btn-next-sector" class="menu-btn primary">ДАЛІ →</button>
+  </section>
+
+  <!-- Гру завершено -->
+  <section id="screen-gameover" class="screen">
+    <h2 class="screen-title glow-red">СТАНЦІЮ ПОШКОДЖЕНО</h2>
+    <div id="gameover-stats" class="sector-stats"></div>
+    <button id="btn-retry" class="menu-btn primary">ЩЕ РАЗ</button>
+    <button class="menu-btn btn-back">Меню</button>
+  </section>
+
+  <!-- Пауза -->
+  <section id="screen-pause" class="screen translucent">
+    <h2 class="screen-title">ПАУЗА</h2>
+    <button id="btn-resume" class="menu-btn primary">Продовжити</button>
+    <button class="menu-btn btn-back">Меню</button>
+  </section>
+
+  <!-- Картка-урок після помилки -->
+  <div id="lesson-card" class="hidden">
+    <div class="lesson-inner">
+      <div id="lesson-number" class="lesson-number">51</div>
+      <div id="lesson-verdict" class="lesson-verdict">СКЛАДЕНЕ</div>
+      <div id="lesson-explain" class="lesson-explain"></div>
+      <div id="lesson-dots" class="lesson-dots"></div>
+      <button id="btn-lesson-ok" class="menu-btn primary">Зрозуміло!</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+
+<script src="js/primes.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
