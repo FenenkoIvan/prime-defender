@@ -49,32 +49,37 @@ const Particles = (function () {
     spawn({ type: 'flash', x: x, y: y, size: 10, life: 0, maxLife: 0.22, color: '#ffffff' });
   }
 
-  // два великі уламки з числами-множниками
+  // два великі уламки-камінці з числами-множниками (виглядають як шматки астероїда)
   function spawnFactorShards(x, y, a, b) {
     [[a, -1], [b, 1]].forEach(function (pair) {
+      const shape = [];
+      for (let i = 0; i < 8; i++) shape.push(0.8 + Math.random() * 0.35);
       spawn({
         type: 'factor',
         x: x, y: y,
         vx: pair[1] * (90 + Math.random() * 60),
-        vy: -140 - Math.random() * 60,
-        rot: 0,
-        vrot: pair[1] * 1.6,
-        size: 26,
+        vy: -150 - Math.random() * 60,
+        rot: Math.random() * 0.6 - 0.3,
+        vrot: pair[1] * 1.2,
+        size: 20 + String(pair[0]).length * 5,
         life: 0, maxLife: 1.35,
-        color: '#ffd24f',
-        text: String(pair[0])
+        color: '#ffffff',
+        text: String(pair[0]),
+        shape: shape
       });
     });
   }
 
-  // спливаючі очки «+30»
+  // спливаючі очки «+30»: менші, іншим шрифтом і з затримкою,
+  // щоб не плутались з уламками-множниками
   function spawnScore(x, y, text, color) {
     spawn({
       type: 'score',
-      x: x, y: y,
-      vx: 0, vy: -70,
-      size: 22,
-      life: 0, maxLife: 0.9,
+      x: x, y: y - 26,
+      vx: 0, vy: -85,
+      size: 17,
+      life: 0, maxLife: 1.0,
+      delay: 0.28,
       color: color,
       text: text
     });
@@ -107,6 +112,7 @@ const Particles = (function () {
     }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
+      if (p.delay > 0) { p.delay -= dt; continue; }
       p.life += dt;
       if (p.life >= p.maxLife) { particles.splice(i, 1); continue; }
       if (p.vx !== undefined) {
@@ -133,6 +139,7 @@ const Particles = (function () {
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
+      if (p.delay > 0) continue;
       const t = p.life / p.maxLife;
       const fade = 1 - t;
       ctx.save();
@@ -148,21 +155,45 @@ const Particles = (function () {
         ctx.closePath();
         ctx.fill();
       } else if (p.type === 'factor') {
+        // камінець-уламок у стилі астероїда, число всередині
         ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot * 0.3);
-        ctx.font = '700 ' + p.size + 'px Unbounded, "Arial Black", sans-serif';
+        ctx.rotate(p.rot);
+        ctx.beginPath();
+        for (let k = 0; k < p.shape.length; k++) {
+          const ang = (k / p.shape.length) * Math.PI * 2;
+          const rr = p.size * p.shape[k];
+          const px = Math.cos(ang) * rr;
+          const py = Math.sin(ang) * rr;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        const rockGrad = ctx.createRadialGradient(-p.size * 0.3, -p.size * 0.3, p.size * 0.2, 0, 0, p.size * 1.1);
+        rockGrad.addColorStop(0, '#7d84ad');
+        rockGrad.addColorStop(1, '#3c4067');
+        ctx.fillStyle = rockGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 210, 79, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#ffd24f';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.rotate(-p.rot); // число тримаємо рівно
+        const ffs = p.size * 0.85;
+        ctx.font = '700 ' + ffs + 'px Unbounded, "Arial Black", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 18;
+        ctx.lineWidth = Math.max(2, ffs * 0.14);
+        ctx.strokeStyle = 'rgba(8, 10, 26, 0.9)';
+        ctx.strokeText(p.text, 0, 0);
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, 0, 0);
       } else if (p.type === 'score') {
-        ctx.font = '700 ' + p.size + 'px Unbounded, "Arial Black", sans-serif';
+        ctx.font = '700 ' + p.size + 'px Rubik, "Helvetica Neue", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = p.color;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 8;
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, p.x, p.y);
       } else if (p.type === 'spark') {
